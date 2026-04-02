@@ -5,26 +5,25 @@ import edu.princeton.cs.introcs.StdDraw;
 
 public class Game {
 
+	public static double calcDistance(Ball b1, Ball b2){
+		return Math.sqrt(Math.pow(b1.getX() - b2.getX(), 2) + Math.pow(b1.getY() - b2.getY(), 2)
+	}
+
 	public static void main(String[] args) {
-		double lv = 0.005;
-		double uv = 0.01;
-		int b = 3;
-		double r = 0.025;
-		int s = 0;
-		int hs = 0;
-		double px = 0.5;
-		double py = 0.5;
-		double ps = 0.01;
-		double[] bx = new double[b];
-		double[] bY = new double[b];
-		double[] bxv = new double[b];
-		double[] bYv = new double[b];
+		double lowerVelocity = 0.005; //lower bound velo
+		double upperVelocity = 0.01; //upper bound velo
+		int numBalls = 3; //number of balls
+		double radius = 0.025; //radius
+		int score = 0; //score
+		int highScore = 0; //high score
+		double px = 0.5; //player x
+		double py = 0.5; //player y
+		double ps = 0.01; //player speed
+		Ball player = new Ball(px, py, ps, ps, radius);
+		Ball[] balls = new Ball[numBalls];
 		
-		for(int i = 0; i < b; i++) {
-			bx[i] = Math.random();
-			bY[i] = Math.random();
-			bxv[i] = Math.random() * (uv - lv) + lv;
-			bYv[i] = Math.random() * (uv - lv) + lv;
+		for(int i = 0; i < numBalls; i++) {
+			balls[i] = new Ball(Math.random(), Math.random(), upperVelocity, lowerVelocity, radius);
 		}
 		
 		StdDraw.enableDoubleBuffering();
@@ -35,46 +34,42 @@ public class Game {
 		while (true) {
 			
 			StdDraw.clear();
-			boolean c = false;
-			for(int i = 0; i < b; i++) {
+			boolean gameOver = false;
+			for(int i = 0; i < numBalls; i++) {
 				
 			
-				bx[i] = bx[i] + bxv[i];
-				bY[i] = bY[i] + bYv[i];
-				if(bx[i] + r > 1 || bx[i] - r < 0) { 
-					bxv[i] = -bxv[i];
+				balls[i].moveX();
+				balls[i].moveY();
+				if(balls[i].getX() + radius > 1 || balls[i].getX() - radius < 0) { 
+					balls[i].reverseX();
 				}
-				if(bY[i] + r > 1 || bY[i] - r < 0) { 
-					bYv[i] = -bYv[i];
+				if(balls[i].getY() + radius > 1 || balls[i].getY() - radius < 0) { 
+					balls[i].reverseY();
 				}
-				for(int j = 0; j < b; j++) {
+				for(int j = 0; j < numBalls; j++) {
 					if(i != j) {
-						double d = Math.sqrt(Math.pow(bx[i] - bx[j], 2) + Math.pow(bY[i] - bY[j], 2));
-						if(d < 2 * r) {
-							bxv[i] = -bxv[i];
-							bYv[i] = -bYv[i];
+						double distance = calcDistance(balls[i], balls[j]);
+						if(distance < 2 * radius) {
+							balls[i].reverseX();
+							balls[i].reverseY();
 						}
 					}
 				}
 				
-				double d = Math.sqrt(Math.pow(bx[i] - px, 2) + Math.pow(bY[i] - py, 2));
-				if(d < 2 * r) {
-					c = true;
+				double distance = calcDistance(balls[i], player);
+				if(distance < 2 * radius) {
+					gameOver = true;
 				}
 			}
 			
-			if(c) {
-				b = 3;
-				for(int i = 0; i < b; i++) {
-					bx[i] = Math.random();
-					bY[i] = Math.random();
-					bxv[i] = Math.random() * (uv - lv) + lv;
-					bYv[i] = Math.random() * (uv - lv) + lv;
-					s = 0;
+			if(gameOver) {
+				numBalls = 3;
+				for(int i = 0; i < numBalls; i++) {
+					balls[i].resetEnemy(lowerVelocity, upperVelocity);
+					score = 0;
 					st = System.currentTimeMillis();
 					dt = System.currentTimeMillis();
-					px = 0.5;
-					py = 0.5;
+					player.resetPlayer();
 				}
 				
 				
@@ -108,12 +103,13 @@ public class Game {
 			
 			long now = System.currentTimeMillis();
 			if(now > st + 1000) {
-				s++;
-				if(s > hs) {
-					hs = s;
+				score++;
+				if(score > highScore) {
+					highScore = score;
 				}
 				st = now;
 			}
+			
 			
 			if(now > dt + 10000) {
 				b++;
